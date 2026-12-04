@@ -23,7 +23,7 @@ const CFG = {
   graph: 'https://graph.microsoft.com/v1.0',
   dataFile: 'my-gold.json',
   pointer: 'Apps/My Gold/location.json',
-  version: '1.0.25',
+  version: '1.0.26',
 };
 const CANON = 'https://dijango999.github.io/my-gold/';
 const ON_SITE = location.hostname === 'dijango999.github.io';
@@ -311,6 +311,7 @@ function applyData(d, etag) {
   applyTheme();
   if (S.phase !== 'ready') S.phase = 'ready';
   render();
+  publishZakat();
 }
 async function pull(force) {
   if (S.demo || !tokens) return;
@@ -680,6 +681,30 @@ function zakatFor(ownerId, c = cur()) {
   const above = pure >= NISAB_G;
   return { list, zl, ex, pure, value, above, due: above ? value * 0.025 : 0, dueGrams: above ? pure * 0.025 : 0,
     exPure: ex.reduce((a, i) => a + pureGrams(i), 0) };
+}
+
+/* ---------------- zakat summary for MyFin ---------------- */
+// Publishes ONLY the final zakat amount (no items, weights, photos or bills) as a tiny file next to my-gold.json,
+// so the family finance app (MyFin) can show "Zakat due" without duplicating any of this app's zakat logic.
+function buildZakatSummary() {
+  if (!S.data) return null;
+  const total = c => S.data.settings.zakatCombine ? zakatFor(null, c).due : owners().reduce((a, o) => a + zakatFor(o.id, c).due, 0);
+  const amounts = {};
+  for (const c of ['AED', 'INR']) if (pureGramNow(c) != null) amounts[c] = Math.round(total(c) * 100) / 100;
+  if (!Object.keys(amounts).length) return null;
+  const zd = zakatDate();
+  return { app: 'my-gold', kind: 'zakat-summary', version: 1, zakatDate: zd, hijri: hijriLabel(zd), amounts, grams: Math.round(zakatFor(null).dueGrams * 100) / 100, combined: !!S.data.settings.zakatCombine, updated: isoNow() };
+}
+async function publishZakat() {
+  if (S.demo || !tokens || !LOC || !navigator.onLine) return;
+  try {
+    const sum = buildZakatSummary(); if (!sum) return;
+    const last = lsJSON('mg.zpub'), key = c => sum.amounts[c], near = (a, b) => b != null && Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01);
+    const fresh = last && last.date === sum.zakatDate && Date.now() - last.t < 12 * 3600e3 && Object.keys(sum.amounts).every(c => near(key(c), last.amounts?.[c]));
+    if (fresh) return;
+    await g(item('zakat-summary.json') + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: stableJSON(sum) });
+    ls.set('mg.zpub', JSON.stringify({ t: Date.now(), date: sum.zakatDate, amounts: sum.amounts }));
+  } catch (e) { console.warn('zakat summary', e); }
 }
 
 /* ---------------- UI shell ---------------- */
