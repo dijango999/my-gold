@@ -23,7 +23,7 @@ const CFG = {
   graph: 'https://graph.microsoft.com/v1.0',
   dataFile: 'my-gold.json',
   pointer: 'Apps/My Gold/location.json',
-  version: '1.0.27',
+  version: '1.0.28',
 };
 const CANON = 'https://dijango999.github.io/my-gold/';
 const ON_SITE = location.hostname === 'dijango999.github.io';
@@ -38,13 +38,13 @@ const KARATS = [
   { k: 18, p: 0.750, label: '18K' }, { k: 14, p: 0.585, label: '14K' },
 ];
 const TYPES = {
-  coin: { label: 'Coin', plural: 'Coins', icon: '🪙', color: '#B69145' },
-  bar: { label: 'Bar / Biscuit', plural: 'Bars', icon: '🧈', color: '#8E7035' },
-  jewellery: { label: 'Jewellery', plural: 'Jewellery', icon: '💍', color: '#D6B76B' },
+  coin: { label: 'Coin', plural: 'Coins', icon: '🪙', color: '#F5B300' },
+  bar: { label: 'Bar / Biscuit', plural: 'Bars', icon: '🧈', color: '#B88600' },
+  jewellery: { label: 'Jewellery', plural: 'Jewellery', icon: '💍', color: '#FFD24D' },
 };
 const CHOICES = ['AED', 'INR'];
 const CURS = { AED: { sym: 'AED ', loc: 'en-AE' }, INR: { sym: '₹', loc: 'en-IN' }, USD: { sym: '$', loc: 'en-US' } };
-const OWNER_COLORS = ['#B69145', '#C65B5B', '#7A6FA0', '#5B7C99', '#1C7B62', '#8E7035'];
+const OWNER_COLORS = ['#F5B300', '#C65B5B', '#7A6FA0', '#5B7C99', '#1C7B62', '#B88600'];
 const AED_PER_USD = 3.6725;            // AED has been pegged to the dollar since 1997
 
 /* ---------------- helpers ---------------- */
@@ -844,7 +844,7 @@ function homeView() {
   const zDue = zakatDueTotal(), zd = zakatDate();
   const byType = Object.keys(TYPES).map(k => ({ k, v: totals(all.filter(i => i.type === k)) })).filter(x => x.v.count);
   const byKarat = [...new Set(all.map(karatLabel))].map(l => ({ l, v: totals(all.filter(i => karatLabel(i) === l)) })).sort((a, b) => b.v.value - a.v.value);
-  const KC = ['#B69145', '#8E7035', '#D6B76B', '#6E5526', '#E3CE8F', '#4B3A1A'];
+  const KC = ['#F5B300', '#B88600', '#FFD24D', '#8A6500', '#FFE08A', '#5C4300'];
   const recent = [...all].sort((a, b) => cmpText(b.createdAt || '', a.createdAt || '')).slice(0, 4);
   return `
     ${ramadanBanner()}
@@ -1685,7 +1685,7 @@ function showLock() {
       ${L.bio ? `<button data-k="bio" aria-label="Unlock with ${bioName()}">${bioName() === 'Face ID' ? '🙂' : '👆'}</button>` : '<span></span>'}
       <button data-k="0">0</button><button data-k="del" aria-label="Delete">⌫</button></div>
     ${L.bio ? `<button class="linkbtn" data-k="bio">Unlock with ${bioName()}</button>` : ''}
-    <button class="linkbtn" data-k="forgot" style="color:#8F9C95">Forgot passcode?</button>`;
+    <button class="linkbtn" data-k="forgot" style="color:#8A94A6">Forgot passcode?</button>`;
   document.body.appendChild(el);
   el.addEventListener('click', onLockKey);
   if (L.bio) setTimeout(() => tryBio(), 350);
