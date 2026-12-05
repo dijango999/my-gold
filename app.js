@@ -23,7 +23,7 @@ const CFG = {
   graph: 'https://graph.microsoft.com/v1.0',
   dataFile: 'my-gold.json',
   pointer: 'Apps/My Gold/location.json',
-  version: '1.0.26',
+  version: '1.0.27',
 };
 const CANON = 'https://dijango999.github.io/my-gold/';
 const ON_SITE = location.hostname === 'dijango999.github.io';
@@ -684,26 +684,29 @@ function zakatFor(ownerId, c = cur()) {
 }
 
 /* ---------------- zakat summary for MyFin ---------------- */
-// Publishes ONLY the final zakat amount (no items, weights, photos or bills) as a tiny file next to my-gold.json,
+// Publishes ONLY the final zakat amount and today's total gold value (no items, weights, photos or bills) as a tiny file next to my-gold.json,
 // so the family finance app (MyFin) can show "Zakat due" without duplicating any of this app's zakat logic.
 function buildZakatSummary() {
   if (!S.data) return null;
   const total = c => S.data.settings.zakatCombine ? zakatFor(null, c).due : owners().reduce((a, o) => a + zakatFor(o.id, c).due, 0);
   const amounts = {};
   for (const c of ['AED', 'INR']) if (pureGramNow(c) != null) amounts[c] = Math.round(total(c) * 100) / 100;
+  // value: what all held gold is worth today, so MyFin can count it as money you have (no items or weights are shared).
+  const value = {};
+  for (const c of ['AED', 'INR']) if (pureGramNow(c) != null) value[c] = Math.round(held().reduce((a, i) => a + (valueNow(i, c) || 0), 0) * 100) / 100;
   if (!Object.keys(amounts).length) return null;
   const zd = zakatDate();
-  return { app: 'my-gold', kind: 'zakat-summary', version: 1, zakatDate: zd, hijri: hijriLabel(zd), amounts, grams: Math.round(zakatFor(null).dueGrams * 100) / 100, combined: !!S.data.settings.zakatCombine, updated: isoNow() };
+  return { app: 'my-gold', kind: 'zakat-summary', version: 2, zakatDate: zd, hijri: hijriLabel(zd), amounts, value, grams: Math.round(zakatFor(null).dueGrams * 100) / 100, combined: !!S.data.settings.zakatCombine, updated: isoNow() };
 }
 async function publishZakat() {
   if (S.demo || !tokens || !LOC || !navigator.onLine) return;
   try {
     const sum = buildZakatSummary(); if (!sum) return;
     const last = lsJSON('mg.zpub'), key = c => sum.amounts[c], near = (a, b) => b != null && Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01);
-    const fresh = last && last.date === sum.zakatDate && Date.now() - last.t < 12 * 3600e3 && Object.keys(sum.amounts).every(c => near(key(c), last.amounts?.[c]));
+    const fresh = last && last.date === sum.zakatDate && Date.now() - last.t < 12 * 3600e3 && Object.keys(sum.amounts).every(c => near(key(c), last.amounts?.[c])) && Object.keys(sum.value || {}).every(c => near(sum.value[c], last.value?.[c]));
     if (fresh) return;
     await g(item('zakat-summary.json') + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: stableJSON(sum) });
-    ls.set('mg.zpub', JSON.stringify({ t: Date.now(), date: sum.zakatDate, amounts: sum.amounts }));
+    ls.set('mg.zpub', JSON.stringify({ t: Date.now(), date: sum.zakatDate, amounts: sum.amounts, value: sum.value }));
   } catch (e) { console.warn('zakat summary', e); }
 }
 
